@@ -1,14 +1,25 @@
 
-from fastapi import FastAPI
 from datetime import datetime, timezone
 
+from fastapi import FastAPI
+
+from app.api.v1.endpoints.groundwater import router as groundwater_router
+from app.core.config import settings
+
+
 app = FastAPI(
-    title="EPAY - Yemen Environmental Intelligence Platform",
+    title=settings.PROJECT_NAME,
     description=(
         "Environmental, water, agriculture "
         "and climate risk intelligence for Yemen."
     ),
-    version="0.1.0",
+    version=settings.PROJECT_VERSION,
+)
+
+
+app.include_router(
+    groundwater_router,
+    prefix=settings.API_V1_PREFIX,
 )
 
 
@@ -16,10 +27,10 @@ app = FastAPI(
 def home():
     return {
         "platform": "EPAY",
-        "name": "Yemen Environmental Intelligence Platform",
-        "version": "0.1.0",
+        "name": settings.PROJECT_NAME,
+        "version": settings.PROJECT_VERSION,
         "status": "initializing",
-        "message": "EPAY API is running."
+        "message": "EPAY API is running.",
     }
 
 
@@ -28,5 +39,7 @@ def health():
     return {
         "status": "healthy",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "service": "EPAY API"
+        "service": "EPAY API",
     }
+
+        
