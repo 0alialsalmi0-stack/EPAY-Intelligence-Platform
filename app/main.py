@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 
 from app.api.v1.endpoints.groundwater import router as groundwater_router
+from app.api.v1.endpoints.data_catalog import router as data_catalog_router
 from app.core.config import settings
 
 
@@ -19,6 +20,11 @@ app = FastAPI(
 
 app.include_router(
     groundwater_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+app.include_router(
+    data_catalog_router,
     prefix=settings.API_V1_PREFIX,
 )
 
@@ -41,5 +47,6 @@ def health():
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "service": "EPAY API",
     }
+
 
         
