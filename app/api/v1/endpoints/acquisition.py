@@ -7,10 +7,12 @@ from app.modules.acquisition import (
     create_acquisition_job,
     get_acquisition_job,
     list_acquisition_jobs,
+    update_acquisition_job_status,
 )
 from app.schemas.acquisition import (
     AcquisitionJobCreate,
     AcquisitionJobRecord,
+    AcquisitionJobStatusUpdate,
 )
 
 
@@ -31,7 +33,6 @@ def create_job(
 ):
     try:
         job, _ = create_acquisition_job(db, request)
-
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -66,6 +67,36 @@ def get_job(
     db: Session = Depends(get_db),
 ):
     job = get_acquisition_job(db, job_id)
+
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Acquisition job not found.",
+        )
+
+    return job
+
+
+@router.patch(
+    "/jobs/{job_id}/status",
+    response_model=AcquisitionJobRecord,
+)
+def update_job_status(
+    job_id: str,
+    update: AcquisitionJobStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    try:
+        job = update_acquisition_job_status(
+            db,
+            job_id,
+            update,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
 
     if job is None:
         raise HTTPException(
