@@ -33,13 +33,14 @@ def client(monkeypatch):
         finally:
             db.close()
 
-    app.dependency_overrides[get_db] = override_get_db
-monkeypatch.setattr(
-    "app.main.init_db",
-    lambda: None,
-)
+        app.dependency_overrides[get_db] = override_get_db
+
+    monkeypatch.setattr(
+        "app.main.init_db",
+        lambda: None,
+    )
+
     with TestClient(app) as test_client:
-        yield test_client
 
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
