@@ -1,4 +1,3 @@
-
 import pytest
 
 from fastapi.testclient import TestClient
@@ -33,18 +32,20 @@ def client(monkeypatch):
         finally:
             db.close()
 
-        app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_db] = override_get_db
 
     monkeypatch.setattr(
         "app.main.init_db",
         lambda: None,
     )
 
-    with TestClient(app) as test_client:
-
-    app.dependency_overrides.clear()
-    Base.metadata.drop_all(bind=engine)
-    engine.dispose()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
 
 
 def make_payload(source_id="sentinel1_slc"):
