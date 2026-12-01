@@ -22,3 +22,6 @@ data/raw/
 data/interim/
 data/processed/
 data/private/
+
+*.db
+*.sqlite3
