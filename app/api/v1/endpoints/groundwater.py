@@ -1,5 +1,6 @@
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -44,4 +45,47 @@ def submit_groundwater_assessment(
         "assessment_id": record.assessment_id,
         "created_at": record.created_at.isoformat(),
         "assessment": payload,
+    }
+
+
+@router.get("/assessments")
+def list_groundwater_assessments(
+    area_name: str | None = Query(default=None, min_length=2),
+    db: Session = Depends(get_db),
+):
+    statement = select(GroundwaterAssessmentRecord)
+
+    if area_name:
+        statement = statement.where(
+            GroundwaterAssessmentRecord.area_name == area_name
+        )
+
+    statement = statement.order_by(
+        GroundwaterAssessmentRecord.created_at.desc()
+    )
+
+    records = db.scalars(statement).all()
+
+    return {
+        "total": len(records),
+        "assessments": [
+            {
+                "assessment_id": record.assessment_id,
+                "area_name": record.area_name,
+                "indicators": record.indicators,
+                "assessment_level": record.assessment_level,
+                "groundwater_potential": record.groundwater_potential,
+                "well_location_confirmed": record.well_location_confirmed,
+                "water_depth_m": record.water_depth_m,
+                "pumping_status": record.pumping_status,
+                "data_gaps": record.data_gaps,
+                "limitations": record.limitations,
+                "created_at": (
+                    record.created_at.isoformat()
+                    if record.created_at
+                    else None
+                ),
+            }
+            for record in records
+        ],
     }
