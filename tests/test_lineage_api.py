@@ -246,3 +246,132 @@ def test_missing_processing_run_returns_404(client):
     )
 
     assert response.status_code == 404
+
+def create_planned_run(client):
+    evidence_id = create_evidence(client)
+
+    response = client.post(
+        "/api/v1/lineage/runs",
+        json={
+            "module": "groundwater",
+            "operation": "lifecycle_test",
+            "algorithm_name": "EPAY test algorithm",
+            "algorithm_version": "0.1.0",
+            "input_evidence_ids": [evidence_id],
+        },
+    )
+
+    assert response.status_code == 201
+    return response.json()["run_id"]
+
+
+def test_processing_run_can_start_and_succeed(client):
+    run_id = create_planned_run(client)
+
+    started = client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "running"},
+    )
+
+    assert started.status_code == 200
+    assert started.json()["execution_status"] == "running"
+    assert started.json()["started_at"] is not None
+    assert started.json()["completed_at"] is None
+
+    succeeded = client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "succeeded"},
+    )
+
+    assert succeeded.status_code == 200
+    assert succeeded.json()["execution_status"] == "succeeded"
+    assert succeeded.json()["started_at"] is not None
+    assert succeeded.json()["completed_at"] is not None
+    assert succeeded.json()["failure_reason"] is None
+
+
+def test_processing_run_can_start_and_fail(client):
+    run_id = create_planned_run(client)
+
+    started = client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "running"},
+    )
+
+    assert started.status_code == 200
+
+    failed = client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={
+            "execution_status": "failed",
+            "failure_reason": "Input data quality check failed.",
+        },
+    )
+
+    assert failed.status_code == 200
+    assert failed.json()["execution_status"] == "failed"
+    assert failed.json()["completed_at"] is not None
+    assert (
+        failed.json()["failure_reason"]
+        == "Input data quality check failed."
+    )
+
+
+def test_planned_run_cannot_succeed_directly(client):
+    run_id = create_planned_run(client)
+
+    response = client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "succeeded"},
+    )
+
+    assert response.status_code == 409
+
+
+def test_running_run_cannot_return_to_planned(client):
+    run_id = create_planned_run(client)
+
+    client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "running"},
+    )
+
+    response = client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "planned"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_completed_run_cannot_change_status(client):
+    run_id = create_planned_run(client)
+
+    client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "running"},
+    )
+
+    client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={"execution_status": "succeeded"},
+    )
+
+    response = client.patch(
+        f"/api/v1/lineage/runs/{run_id}/status",
+        json={
+            "execution_status": "failed",
+            "failure_reason": "Late change attempt.",
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_status_update_returns_404_for_unknown_run(client):
+    response = client.patch(
+        "/api/v1/lineage/runs/unknown-run/status",
+        json={"execution_status": "running"},
+    )
+
+    assert response.status_code == 404
