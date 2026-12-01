@@ -147,3 +147,66 @@ def test_invalid_evidence_returns_422(client):
 
     assert response.status_code == 422
 
+
+def test_api_rejects_reversed_period(client):
+    response = client.post(
+        "/api/v1/evidence/",
+        json={
+            "module": "groundwater",
+            "source_name": "Sentinel-1",
+            "period_start": "2025-06-01",
+            "period_end": "2025-05-01",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_api_rejects_confidence_without_basis(client):
+    response = client.post(
+        "/api/v1/evidence/",
+        json={
+            "module": "groundwater",
+            "source_name": "Sentinel-1",
+            "confidence_score": 0.85,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_api_accepts_documented_confidence(client):
+    response = client.post(
+        "/api/v1/evidence/",
+        json={
+            "module": "groundwater",
+            "source_name": "Sentinel-1",
+            "confidence_score": 0.85,
+            "confidence_basis": (
+                "Illustrative score based on documented "
+                "input completeness and quality checks."
+            ),
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["confidence_score"] == 0.85
+
+
+def test_invalid_evidence_is_not_stored(client):
+    response = client.post(
+        "/api/v1/evidence/",
+        json={
+            "module": "groundwater",
+            "source_name": "Sentinel-1",
+            "period_start": "2025-06-01",
+            "period_end": "2025-05-01",
+        },
+    )
+
+    assert response.status_code == 422
+
+    records = client.get("/api/v1/evidence/")
+
+    assert records.status_code == 200
+    assert records.json() == []
