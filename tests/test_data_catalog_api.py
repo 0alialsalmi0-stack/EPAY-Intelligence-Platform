@@ -17,7 +17,7 @@ def test_groundwater_data_catalog_endpoint():
     data = response.json()
 
     assert data["module"] == "EPAY Groundwater Intelligence"
-    assert data["catalog_version"] == "0.1.0"
+    assert data["catalog_version"] == "0.2.0"
     assert data["connection_status"] == "not_connected"
 
     sources = data["sources"]
