@@ -1,4 +1,5 @@
 
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -8,7 +9,11 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.evidence import Evidence
 from app.models.lineage import ProcessingRun
-from app.schemas.lineage import ProcessingRunRecord
+from app.schemas.lineage import (
+    ProcessingRunRecord,
+    ProcessingRunStatusUpdate,
+    ProcessingStatus,
+)
 
 
 router = APIRouter(
@@ -73,6 +78,76 @@ def create_processing_run(
     db.refresh(db_record)
 
     return db_record
+
+
+@router.patch(
+    "/runs/{run_id}/status",
+    response_model=ProcessingRunRecord,
+)
+def update_processing_run_status(
+    run_id: str,
+    update: ProcessingRunStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    record = db.get(ProcessingRun, run_id)
+
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Processing run not found.",
+        )
+
+    current_status = ProcessingStatus(record.execution_status)
+    new_status = update.execution_status
+
+    if current_status in (
+        ProcessingStatus.SUCCEEDED,
+        ProcessingStatus.FAILED,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A completed processing run cannot be changed.",
+        )
+
+    if (
+        current_status == ProcessingStatus.PLANNED
+        and new_status != ProcessingStatus.RUNNING
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A planned run must transition to running first.",
+        )
+
+    if (
+        current_status == ProcessingStatus.RUNNING
+        and new_status not in (
+            ProcessingStatus.SUCCEEDED,
+            ProcessingStatus.FAILED,
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A running run can only succeed or fail.",
+        )
+
+    now = datetime.now(timezone.utc)
+
+    if new_status == ProcessingStatus.RUNNING:
+        record.started_at = now
+
+    elif new_status in (
+        ProcessingStatus.SUCCEEDED,
+        ProcessingStatus.FAILED,
+    ):
+        record.completed_at = now
+
+    record.execution_status = new_status.value
+    record.failure_reason = update.failure_reason
+
+    db.commit()
+    db.refresh(record)
+
+    return record
 
 
 @router.get(
