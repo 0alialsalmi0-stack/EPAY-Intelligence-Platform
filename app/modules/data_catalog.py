@@ -148,7 +148,10 @@ AGRICULTURE_DATA_SOURCES = {
             "Nominal 5-day revisit; actual usable observations "
             "depend on coverage and clouds"
         ),
-        coverage="Land and coastal areas between 84 degrees north and south",
+        coverage=(
+    "Land areas from approximately 56 degrees south "
+    "to 84 degrees north; acquisition coverage varies by location"
+),
         purpose=[
             "NDVI vegetation monitoring",
             "NDRE vegetation condition",
@@ -285,7 +288,10 @@ IRRIGATION_DATA_SOURCES = {
         temporal_resolution=(
             "Nominal 5-day revisit; cloud-free observations vary"
         ),
-        coverage="Land and coastal areas between 84 degrees north and south",
+        coverage=(
+    "Land areas from approximately 56 degrees south "
+    "to 84 degrees north; acquisition coverage varies by location"
+),
         purpose=[
             "crop condition monitoring",
             "vegetation development tracking",
@@ -385,7 +391,10 @@ HAZARD_DATA_SOURCES = {
         source_url="https://dataspace.copernicus.eu/",
         spatial_resolution="10 m, 20 m, and 60 m depending on spectral band",
         temporal_resolution="Nominal 5-day revisit; cloud-free observations vary",
-        coverage="Land and coastal areas between 84 degrees north and south",
+        coverage=(
+    "Land areas from approximately 56 degrees south "
+    "to 84 degrees north; acquisition coverage varies by location"
+),
         purpose=[
             "land cover mapping",
             "vegetation change",
