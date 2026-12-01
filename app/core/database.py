@@ -54,6 +54,8 @@ def get_db():
 
 def init_db():
     from app.models.evidence import Evidence
+    from app.models.groundwater import GroundwaterAssessmentRecord
 
     Base.metadata.create_all(bind=engine)
+
 
