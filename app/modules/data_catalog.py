@@ -263,7 +263,7 @@ IRRIGATION_DATA_SOURCES = {
         source_url="https://gpm.nasa.gov/data/imerg",
         spatial_resolution="0.1 degree grid; approximately 10 km",
         temporal_resolution="30 minutes; daily and monthly products also available",
-        coverage="Near-global; coverage depends on product version",
+        coverage="Approximately 60 degrees north to 60 degrees south",
         purpose=[
             "precipitation monitoring",
             "rainfall event context",
@@ -342,7 +342,7 @@ HAZARD_DATA_SOURCES = {
         source_url="https://gpm.nasa.gov/data/imerg",
         spatial_resolution="0.1 degree grid; approximately 10 km",
         temporal_resolution="30 minutes; daily and monthly products also available",
-        coverage="Near-global; coverage depends on product version",
+        coverage="Approximately 60 degrees north to 60 degrees south",
         purpose=[
             "rainfall event monitoring",
             "storm and flood trigger context",
