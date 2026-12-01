@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from app.api.v1.endpoints.groundwater import router as groundwater_router
 from app.api.v1.endpoints.data_catalog import router as data_catalog_router
 from app.api.v1.endpoints.evidence import router as evidence_router
+from app.api.v1.endpoints.lineage import router as lineage_router
 from app.core.config import settings
 from app.core.database import init_db
 
@@ -43,6 +44,11 @@ app.include_router(
     prefix=settings.API_V1_PREFIX,
 )
 
+app.include_router(
+    lineage_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
 
 @app.get("/")
 def home():
@@ -62,8 +68,3 @@ def health():
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "service": "EPAY API",
     }
-
-
-
-
-        
