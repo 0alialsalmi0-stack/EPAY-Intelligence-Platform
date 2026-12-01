@@ -1,4 +1,5 @@
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
@@ -7,6 +8,13 @@ from app.api.v1.endpoints.groundwater import router as groundwater_router
 from app.api.v1.endpoints.data_catalog import router as data_catalog_router
 from app.api.v1.endpoints.evidence import router as evidence_router
 from app.core.config import settings
+from app.core.database import init_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
 
 
 app = FastAPI(
@@ -16,6 +24,7 @@ app = FastAPI(
         "and climate risk intelligence for Yemen."
     ),
     version=settings.PROJECT_VERSION,
+    lifespan=lifespan,
 )
 
 
@@ -53,6 +62,7 @@ def health():
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "service": "EPAY API",
     }
+
 
 
 
