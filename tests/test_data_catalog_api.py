@@ -63,3 +63,57 @@ def test_grace_fo_limitations_are_documented():
         for limitation in grace["limitations"]
     )
 
+
+def test_all_catalog_sources_have_required_metadata():
+    response = client.get(
+        "/api/v1/data-catalog/"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    for module_name, sources in data["modules"].items():
+        assert isinstance(sources, dict), module_name
+
+        for source_id, source in sources.items():
+            assert source.get("provider"), (
+                module_name,
+                source_id,
+            )
+
+            assert source.get("product"), (
+                module_name,
+                source_id,
+            )
+
+            assert source.get("purpose"), (
+                module_name,
+                source_id,
+            )
+
+            assert source.get("status") == "planned", (
+                module_name,
+                source_id,
+            )
+
+            assert source.get("limitations"), (
+                module_name,
+                source_id,
+            )
+
+
+def test_catalog_does_not_claim_satellite_connections():
+    response = client.get(
+        "/api/v1/data-catalog/"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["connection_status"] == "not_connected"
+
+    for sources in data["modules"].values():
+        for source in sources.values():
+            assert source["status"] == "planned"
