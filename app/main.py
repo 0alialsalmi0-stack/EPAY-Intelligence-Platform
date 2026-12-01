@@ -9,6 +9,8 @@ from app.api.v1.endpoints.data_catalog import router as data_catalog_router
 from app.api.v1.endpoints.evidence import router as evidence_router
 from app.api.v1.endpoints.lineage import router as lineage_router
 from app.api.v1.endpoints.ingestion import router as ingestion_router
+from app.api.v1.endpoints.acquisition import router as acquisition_router
+
 from app.core.config import settings
 from app.core.database import init_db
 
@@ -52,6 +54,11 @@ app.include_router(
 
 app.include_router(
     ingestion_router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+app.include_router(
+    acquisition_router,
     prefix=settings.API_V1_PREFIX,
 )
 
