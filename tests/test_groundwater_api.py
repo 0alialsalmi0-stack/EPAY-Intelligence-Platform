@@ -166,3 +166,45 @@ def test_filter_groundwater_assessments_by_area(test_environment):
 
     assert data["total"] == 1
     assert data["assessments"][0]["area_name"] == "Sana'a Basin"
+
+def test_get_groundwater_assessment_by_id(test_environment):
+    client, _ = test_environment
+
+    create_response = client.post(
+        "/api/v1/groundwater/assess",
+        json={
+            "area_name": "Sana'a Basin",
+            "indicators": ["geology", "terrain"],
+        },
+    )
+
+    assert create_response.status_code == 200
+
+    assessment_id = create_response.json()["assessment_id"]
+
+    response = client.get(
+        f"/api/v1/groundwater/assessments/{assessment_id}"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["assessment_id"] == assessment_id
+    assert data["area_name"] == "Sana'a Basin"
+    assert data["assessment_level"] == "exploratory"
+
+
+def test_get_nonexistent_groundwater_assessment_returns_404(
+    test_environment,
+):
+    client, _ = test_environment
+
+    response = client.get(
+        "/api/v1/groundwater/assessments/nonexistent-id"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == (
+        "Groundwater assessment not found"
+    )
