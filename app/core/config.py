@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
 
+    DATABASE_URL: str = "sqlite:///./data/epay.db"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -18,3 +20,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
