@@ -112,3 +112,60 @@ class AcquisitionJobRecord(AcquisitionJobCreate):
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     created_at: datetime
+
+class AcquisitionJobStatusUpdate(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+
+    status: AcquisitionJobStatus
+
+    result_count: Optional[int] = Field(
+        default=None,
+        ge=0,
+    )
+
+    error_message: Optional[str] = Field(
+        default=None,
+        max_length=2000,
+    )
+
+    @model_validator(mode="after")
+    def validate_status_update(self):
+        if self.status == AcquisitionJobStatus.QUEUED:
+            raise ValueError(
+                "An acquisition job cannot be reset to queued."
+            )
+
+        if self.status == AcquisitionJobStatus.RUNNING:
+            if self.result_count is not None:
+                raise ValueError(
+                    "result_count is only allowed for completed jobs."
+                )
+
+            if self.error_message is not None:
+                raise ValueError(
+                    "error_message is only allowed for failed jobs."
+                )
+
+        elif self.status == AcquisitionJobStatus.SUCCEEDED:
+            if self.result_count is None:
+                raise ValueError(
+                    "result_count is required for succeeded jobs."
+                )
+
+            if self.error_message is not None:
+                raise ValueError(
+                    "A succeeded job cannot have an error_message."
+                )
+
+        elif self.status == AcquisitionJobStatus.FAILED:
+            if (
+                not self.error_message
+                or not self.error_message.strip()
+            ):
+                raise ValueError(
+                    "A non-empty error_message is required for failed jobs."
+                )
+
+        return self
