@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from app.modules.data_catalog import (
     get_groundwater_data_catalog,
+    get_platform_data_catalog,
 )
 
 router = APIRouter(
@@ -11,6 +12,12 @@ router = APIRouter(
 )
 
 
+@router.get("/")
+def platform_data_catalog():
+    return get_platform_data_catalog()
+
+
 @router.get("/groundwater")
 def groundwater_data_catalog():
     return get_groundwater_data_catalog()
+
