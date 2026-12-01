@@ -112,3 +112,57 @@ def test_groundwater_assessment_is_saved(test_environment):
         assert saved_record.well_location_confirmed is False
         assert saved_record.water_depth_m is None
         assert saved_record.assessment_level == "exploratory"
+
+def test_list_groundwater_assessments(test_environment):
+    client, _ = test_environment
+
+    client.post(
+        "/api/v1/groundwater/assess",
+        json={
+            "area_name": "Sana'a Basin",
+            "indicators": ["geology", "terrain"],
+        },
+    )
+
+    response = client.get(
+        "/api/v1/groundwater/assessments"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total"] == 1
+    assert data["assessments"][0]["area_name"] == "Sana'a Basin"
+
+
+def test_filter_groundwater_assessments_by_area(test_environment):
+    client, _ = test_environment
+
+    client.post(
+        "/api/v1/groundwater/assess",
+        json={
+            "area_name": "Sana'a Basin",
+            "indicators": ["geology"],
+        },
+    )
+
+    client.post(
+        "/api/v1/groundwater/assess",
+        json={
+            "area_name": "Amanat Al Asimah",
+            "indicators": ["terrain"],
+        },
+    )
+
+    response = client.get(
+        "/api/v1/groundwater/assessments",
+        params={"area_name": "Sana'a Basin"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total"] == 1
+    assert data["assessments"][0]["area_name"] == "Sana'a Basin"
