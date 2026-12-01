@@ -147,3 +147,38 @@ class ProcessingRunRecord(BaseModel):
                 )
 
         return self
+
+class ProcessingRunStatusUpdate(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+
+    execution_status: ProcessingStatus
+
+    failure_reason: Optional[str] = Field(
+        default=None,
+        max_length=2000,
+    )
+
+    @model_validator(mode="after")
+    def validate_status_update(self):
+        if self.execution_status == ProcessingStatus.PLANNED:
+            raise ValueError(
+                "A processing run cannot be reset to planned."
+            )
+
+        if self.execution_status == ProcessingStatus.FAILED:
+            if (
+                not self.failure_reason
+                or not self.failure_reason.strip()
+            ):
+                raise ValueError(
+                    "failure_reason is required for failed status."
+                )
+
+        elif self.failure_reason is not None:
+            raise ValueError(
+                "failure_reason is only allowed for failed status."
+            )
+
+        return self
