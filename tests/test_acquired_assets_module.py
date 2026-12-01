@@ -295,11 +295,18 @@ def test_invalid_status_transition_is_rejected(db):
         create_request(),
     )
 
+    invalid_update = AcquiredAssetStatusUpdate(
+        status="downloaded",
+        storage_uri="file:///epay/assets/test.tif",
+        byte_size=2048,
+        checksum_sha256="a" * 64,
+    )
+
     with pytest.raises(ValueError, match="Invalid asset transition"):
         update_asset_status(
             db,
             asset.asset_id,
-            AcquiredAssetStatusUpdate(status="downloaded"),
+            invalid_update,
         )
 
 
