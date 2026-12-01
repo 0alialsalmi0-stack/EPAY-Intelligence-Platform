@@ -117,3 +117,78 @@ def test_catalog_does_not_claim_satellite_connections():
     for sources in data["modules"].values():
         for source in sources.values():
             assert source["status"] == "planned"
+
+
+def test_all_catalog_sources_have_complete_technical_metadata():
+    response = client.get(
+        "/api/v1/data-catalog/"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    for module_name, sources in data["modules"].items():
+        for source_id, source in sources.items():
+            assert source.get("source_url", "").startswith(
+                "https://"
+            ), (module_name, source_id)
+
+            assert source.get("spatial_resolution"), (
+                module_name,
+                source_id,
+            )
+
+            assert source.get("temporal_resolution"), (
+                module_name,
+                source_id,
+            )
+
+            assert source.get("coverage"), (
+                module_name,
+                source_id,
+            )
+
+            assert source.get("metadata_note"), (
+                module_name,
+                source_id,
+            )
+
+
+def test_sentinel2_coverage_metadata_is_consistent():
+    response = client.get(
+        "/api/v1/data-catalog/"
+    )
+
+    data = response.json()
+
+    sentinel2_sources = [
+        data["modules"]["agriculture"]["sentinel2_l2a"],
+        data["modules"]["irrigation"]["sentinel2_crop"],
+        data["modules"]["hazards"]["sentinel2_hazards"],
+    ]
+
+    for source in sentinel2_sources:
+        coverage = source["coverage"]
+
+        assert "56 degrees south" in coverage
+        assert "84 degrees north" in coverage
+
+
+def test_gpm_coverage_metadata_is_consistent():
+    response = client.get(
+        "/api/v1/data-catalog/"
+    )
+
+    data = response.json()
+
+    gpm_sources = [
+        data["modules"]["irrigation"]["gpm_imerg"],
+        data["modules"]["hazards"]["gpm_rainfall"],
+    ]
+
+    for source in gpm_sources:
+        coverage = source["coverage"]
+
+        assert "60 degrees north" in coverage
+        assert "60 degrees south" in coverage
