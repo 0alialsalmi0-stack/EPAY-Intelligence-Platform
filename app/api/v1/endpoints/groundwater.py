@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -88,4 +88,39 @@ def list_groundwater_assessments(
             }
             for record in records
         ],
+    }
+
+
+@router.get("/assessments/{assessment_id}")
+def get_groundwater_assessment(
+    assessment_id: str,
+    db: Session = Depends(get_db),
+):
+    record = db.get(
+        GroundwaterAssessmentRecord,
+        assessment_id,
+    )
+
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Groundwater assessment not found",
+        )
+
+    return {
+        "assessment_id": record.assessment_id,
+        "area_name": record.area_name,
+        "indicators": record.indicators,
+        "assessment_level": record.assessment_level,
+        "groundwater_potential": record.groundwater_potential,
+        "well_location_confirmed": record.well_location_confirmed,
+        "water_depth_m": record.water_depth_m,
+        "pumping_status": record.pumping_status,
+        "data_gaps": record.data_gaps,
+        "limitations": record.limitations,
+        "created_at": (
+            record.created_at.isoformat()
+            if record.created_at
+            else None
+        ),
     }
