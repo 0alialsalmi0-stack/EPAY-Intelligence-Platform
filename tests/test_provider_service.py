@@ -6,6 +6,7 @@ import pytest
 from app.modules.provider_contract import (
     DataProvider,
     ProviderItem,
+    ProviderNotConfiguredError,
     ProviderSearchRequest,
     ProviderSearchResult,
 )
@@ -77,7 +78,7 @@ def test_search_provider_rejects_unregistered_source():
     request = make_request()
     registry = ProviderRegistry()
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ProviderNotConfiguredError):
         search_provider(request, registry)
 
 
