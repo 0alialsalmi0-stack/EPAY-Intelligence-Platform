@@ -1,7 +1,7 @@
 
 from uuid import uuid4
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.schemas.evidence import EvidenceRecord
 
@@ -57,4 +57,13 @@ def list_evidence(
     response_model=EvidenceRecord,
 )
 def get_evidence(evidence_id: str):
-    return _EVIDENCE_RECORDS.get(evidence_id)
+    record = _EVIDENCE_RECORDS.get(evidence_id)
+
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Evidence record not found",
+        )
+
+    return record
+
