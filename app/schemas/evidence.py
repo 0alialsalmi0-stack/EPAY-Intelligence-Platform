@@ -22,7 +22,10 @@ class DataStatus(str, Enum):
 
 
 class EvidenceRecord(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+    extra="forbid",
+    from_attributes=True,
+    )
 
     evidence_id: Optional[str] = None
 
