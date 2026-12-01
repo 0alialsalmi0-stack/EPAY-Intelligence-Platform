@@ -22,6 +22,20 @@ router = APIRouter(
 )
 
 
+def _normalize_record_timestamps(record):
+    for field in ("started_at", "completed_at"):
+        value = getattr(record, field)
+
+        if value is not None and value.tzinfo is None:
+            setattr(
+                record,
+                field,
+                value.replace(tzinfo=timezone.utc),
+            )
+
+    return record
+
+
 def _validate_evidence_references(
     evidence_ids: list[str],
     db: Session,
@@ -77,7 +91,7 @@ def create_processing_run(
     db.commit()
     db.refresh(db_record)
 
-    return db_record
+    return _normalize_record_timestamps(db_record)
 
 
 @router.patch(
@@ -147,7 +161,7 @@ def update_processing_run_status(
     db.commit()
     db.refresh(record)
 
-    return record
+    return _normalize_record_timestamps(record)
 
 
 @router.get(
@@ -169,7 +183,12 @@ def list_processing_runs(
         ProcessingRun.created_at.desc()
     )
 
-    return db.scalars(statement).all()
+    records = db.scalars(statement).all()
+
+    return [
+        _normalize_record_timestamps(record)
+        for record in records
+    ]
 
 
 @router.get(
@@ -188,4 +207,4 @@ def get_processing_run(
             detail="Processing run not found.",
         )
 
-    return record
+    return _normalize_record_timestamps(record)
