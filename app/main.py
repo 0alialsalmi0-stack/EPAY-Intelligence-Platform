@@ -13,11 +13,13 @@ from app.api.v1.endpoints.acquisition import router as acquisition_router
 
 from app.core.config import settings
 from app.core.database import init_db
+from app.modules.provider_setup import configure_default_providers
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    configure_default_providers()
     yield
 
 
