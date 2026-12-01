@@ -1,8 +1,12 @@
 
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.core.database import get_db
+from app.models.evidence import Evidence
 from app.schemas.evidence import EvidenceRecord
 
 
@@ -11,26 +15,32 @@ router = APIRouter(
     tags=["Evidence Engine"],
 )
 
-# Temporary in-memory storage.
-# Records are lost when the application restarts.
-_EVIDENCE_RECORDS: dict[str, EvidenceRecord] = {}
-
 
 @router.post(
     "/",
     response_model=EvidenceRecord,
     status_code=status.HTTP_201_CREATED,
 )
-def create_evidence(record: EvidenceRecord):
+def create_evidence(
+    record: EvidenceRecord,
+    db: Session = Depends(get_db),
+):
     evidence_id = record.evidence_id or str(uuid4())
 
-    saved_record = record.model_copy(
-        update={"evidence_id": evidence_id}
+    data = record.model_dump(exclude={"evidence_id"})
+    data["data_status"] = record.data_status.value
+    data["validation_status"] = record.validation_status.value
+
+    db_record = Evidence(
+        evidence_id=evidence_id,
+        **data,
     )
 
-    _EVIDENCE_RECORDS[evidence_id] = saved_record
+    db.add(db_record)
+    db.commit()
+    db.refresh(db_record)
 
-    return saved_record
+    return db_record
 
 
 @router.get(
@@ -39,15 +49,14 @@ def create_evidence(record: EvidenceRecord):
 )
 def list_evidence(
     module: str | None = Query(default=None, min_length=2),
+    db: Session = Depends(get_db),
 ):
-    records = list(_EVIDENCE_RECORDS.values())
+    statement = select(Evidence)
 
     if module:
-        records = [
-            record
-            for record in records
-            if record.module == module
-        ]
+        statement = statement.where(Evidence.module == module)
+
+    records = db.scalars(statement).all()
 
     return records
 
@@ -56,8 +65,11 @@ def list_evidence(
     "/{evidence_id}",
     response_model=EvidenceRecord,
 )
-def get_evidence(evidence_id: str):
-    record = _EVIDENCE_RECORDS.get(evidence_id)
+def get_evidence(
+    evidence_id: str,
+    db: Session = Depends(get_db),
+):
+    record = db.get(Evidence, evidence_id)
 
     if record is None:
         raise HTTPException(
@@ -66,4 +78,5 @@ def get_evidence(evidence_id: str):
         )
 
     return record
+
 
