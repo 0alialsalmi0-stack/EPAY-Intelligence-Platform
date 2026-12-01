@@ -52,7 +52,7 @@ def client(monkeypatch):
 def make_job_payload():
     return {
         "module": "groundwater",
-        "source_id": "sentinel2_l2a",
+        "source_id": "sentinel1_slc",
         "start_date": "2025-01-01",
         "end_date": "2025-01-31",
         "bbox": [44.0, 15.0, 45.0, 16.0],
@@ -64,9 +64,9 @@ def make_job_payload():
 def make_asset_payload():
     return {
         "provider_id": "copernicus_stac",
-        "source_id": "sentinel2_l2a",
-        "item_id": "S2A_TEST_001",
-        "asset_key": "visual",
+        "source_id": "sentinel1_slc",
+        "item_id": "S1A_TEST_001",
+        "asset_key": "measurement",
         "remote_url": "https://example.com/data.tif",
         "media_type": "image/tiff",
     }
@@ -78,7 +78,7 @@ def create_running_job(client):
         json=make_job_payload(),
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 201, response.text
 
     job_id = response.json()["job_id"]
 
@@ -110,9 +110,9 @@ def test_register_asset_successfully(client):
 
     assert data["job_id"] == job_id
     assert data["provider_id"] == "copernicus_stac"
-    assert data["source_id"] == "sentinel2_l2a"
-    assert data["item_id"] == "S2A_TEST_001"
-    assert data["asset_key"] == "visual"
+    assert data["source_id"] == "sentinel1_slc"
+    assert data["item_id"] == "S1A_TEST_001"
+    assert data["asset_key"] == "measurement"
     assert data["status"] == "discovered"
 
 
@@ -138,7 +138,7 @@ def test_asset_source_must_match_job_source(client):
     job_id = create_running_job(client)
 
     payload = make_asset_payload()
-    payload["source_id"] = "sentinel1_slc"
+    payload["source_id"] = "sentinel1_grd"
 
     response = create_asset(
         client,
@@ -233,9 +233,7 @@ def test_asset_can_complete_download_lifecycle(client):
             "status": "downloaded",
             "storage_uri": "file:///epay/assets/test.tif",
             "byte_size": 1024,
-            "checksum_sha256": (
-                "a" * 64
-            ),
+            "checksum_sha256": "a" * 64,
         },
     )
 
@@ -324,7 +322,10 @@ def test_downloaded_asset_cannot_change_status_again(client):
 
     second_update = client.patch(
         f"/api/v1/acquisition/assets/{asset_id}/status",
-        json={"status": "failed", "error_message": "Late failure."},
+        json={
+            "status": "failed",
+            "error_message": "Late failure.",
+        },
     )
 
     assert second_update.status_code == 409
