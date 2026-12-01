@@ -7,6 +7,27 @@ from app.main import app
 client = TestClient(app)
 
 
+def test_platform_data_catalog_endpoint():
+    response = client.get(
+        "/api/v1/data-catalog/"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["platform"] == "EPAY"
+    assert data["catalog_version"] == "0.2.0"
+    assert data["connection_status"] == "not_connected"
+
+    modules = data["modules"]
+
+    assert "groundwater" in modules
+    assert "agriculture" in modules
+    assert "irrigation" in modules
+    assert "hazards" in modules
+
+
 def test_groundwater_data_catalog_endpoint():
     response = client.get(
         "/api/v1/data-catalog/groundwater"
@@ -41,3 +62,4 @@ def test_grace_fo_limitations_are_documented():
         "Coarse spatial resolution" in limitation
         for limitation in grace["limitations"]
     )
+
