@@ -53,6 +53,7 @@ def get_db():
 
 
 def init_db():
+    from app.models.acquisition import AcquisitionJob
     from app.models.evidence import Evidence
     from app.models.groundwater import GroundwaterAssessmentRecord
     from app.models.lineage import ProcessingRun
